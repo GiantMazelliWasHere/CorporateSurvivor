@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { randomUUID } from "node:crypto";
 import type { Attributes, GameRow } from "../game/types.js";
 import { INITIAL_ATTRIBUTES } from "../game/types.js";
 import type { GameEvent } from "../game/eventSchema.js";
@@ -52,6 +53,11 @@ export type DecisionPayload = {
   flagsAfter: string[];
 };
 
+function effectiveRunSeed(game: GameRow): string {
+  const s = game.seed;
+  return typeof s === "string" && s.length > 0 ? s : game.id;
+}
+
 function buildRuntime(game: GameRow): GameRuntimeState {
   return {
     storyId: game.story_id,
@@ -59,6 +65,7 @@ function buildRuntime(game: GameRow): GameRuntimeState {
     slot: game.slot,
     attributes: JSON.parse(game.attributes_json) as Attributes,
     flags: JSON.parse(game.flags_json) as string[],
+    seed: effectiveRunSeed(game),
   };
 }
 
@@ -132,15 +139,17 @@ export function startOrResumeGame(
     return getPublicGameState(db, existing, player.name, events);
   }
 
+  const gameSeed = randomUUID();
   const initialRuntime: GameRuntimeState = {
     storyId: "main",
     day: 1,
     slot: 1,
     attributes: { ...INITIAL_ATTRIBUTES },
     flags: [],
+    seed: gameSeed,
   };
   const firstEvent = resolveEventForState(initialRuntime, events);
-  const created = createNewGame(db, playerId, firstEvent.id);
+  const created = createNewGame(db, playerId, firstEvent.id, gameSeed);
 
   return getPublicGameState(db, created, player.name, events);
 }
@@ -234,6 +243,7 @@ export function applyChoice(
       slot: next.slot,
       attributes: attributesAfter,
       flags: flagsAfter,
+      seed: effectiveRunSeed(game),
     };
     const nextEvent = resolveEventForState(nextRuntime, events);
 

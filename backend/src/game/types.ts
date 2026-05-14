@@ -26,6 +26,8 @@ export type GameRow = {
   role: string;
   attributes_json: string;
   flags_json: string;
+  /** Per-run RNG salt (empty for legacy rows; engine falls back to game id). */
+  seed: string;
   current_event_id: string | null;
   ending: string | null;
   score: number | null;

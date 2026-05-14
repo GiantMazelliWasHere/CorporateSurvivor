@@ -8,6 +8,8 @@ Base path:
 /api
 ```
 
+The API never exposes internal **per-game `seed`** values; they live only in SQLite for deterministic event draws.
+
 ## Data Shapes
 
 ### Attributes

@@ -41,6 +41,7 @@ export function createNewGame(
   db: Database.Database,
   playerId: string,
   initialEventId: string,
+  gameSeed: string,
 ) {
   const id = randomUUID();
   const attributes: Attributes = {
@@ -58,8 +59,8 @@ export function createNewGame(
   db.prepare(
     `INSERT INTO games (
       id, player_id, story_id, mode, status, day, slot, role,
-      attributes_json, flags_json, current_event_id, ending, score, completed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      attributes_json, flags_json, seed, current_event_id, ending, score, completed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     playerId,
@@ -71,6 +72,7 @@ export function createNewGame(
     "Trainee",
     JSON.stringify(attributes),
     JSON.stringify(flags),
+    gameSeed,
     initialEventId,
     null,
     null,

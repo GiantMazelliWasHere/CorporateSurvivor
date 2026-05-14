@@ -33,7 +33,7 @@ Recommended initial values:
 - The player starts as a trainee on Monday.
 - The game has 5 days.
 - Each day has exactly 3 main event slots.
-- The base story must have at least 15 main events.
+- The story JSON must define **at least 30** `type: "main"` events (loader check); the week still has **15 required slots** (5 days × 3 slots).
 - Secret or optional events may exist, but they must not break the required 5 x 3 main event flow.
 - The game ends after Friday's third event unless an early ending is triggered.
 
@@ -89,9 +89,33 @@ Conditions decide whether an event or option is available. Supported condition t
 - `maxAttributes`: maximum attribute values.
 - `requiredFlags`: flags that must exist.
 - `blockedFlags`: flags that must not exist.
-- `previousChoices`: optional history-based requirements.
+- `previousChoices`: optional history-based requirements (not yet implemented in the engine; use flags set by choices today).
 
-If multiple events match the same day and slot, the engine should choose the highest-priority unlocked event. The main story must always have a fallback event for each required slot.
+### Main event selection (priority and seed)
+
+Each active game row stores a **per-run `seed`** in SQLite. When resolving the main event for `(storyId, day, slot)`:
+
+1. Collect all `type: "main"` events for that key whose **conditions** pass for the current attributes and flags.
+2. Take the **highest `priority`** among those candidates (larger number wins).
+3. If more than one candidate shares that priority, pick one **deterministically** using a seeded PRNG derived from `seed`, `day`, and `slot` (stable for the same game across refresh/resume).
+4. Candidates are ordered by `id` before indexing so the draw is stable for a given seed.
+
+**Authoring convention**
+
+- **`priority: 0`** — default pool variants for a slot (multiple unconditional events at `0` are randomly mixed per run).
+- **`priority > 0`** — stronger variants (e.g. optional “consequence” events gated by flags or attribute thresholds). Use higher values when a beat must beat everything else in that slot (for example `10` for a forced follow-up).
+
+The main story must still have **at least one unconditional fallback** per required `(day, slot)` (no meaningful conditions), so progression never dead-ends.
+
+### Story flags (catalog)
+
+Flags are set or cleared on choices (`setFlags` / `clearFlags`). Canonical flags used in the default story include:
+
+- `shortcut-shared-account` — trainee used a risky shared-access shortcut.
+- `after-hours-hero` — agreed to after-hours work when messaged late.
+- `always-available-risk` — pattern of being “always on” for extra work.
+- `shadow-scope-change` — followed a verbal scope change without written record/spike.
+- `spoke-up-incident` — spoke clearly during a production incident about what they changed.
 
 ## Effects
 

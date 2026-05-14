@@ -34,8 +34,8 @@ docs/            Architecture + contracts + decisions
 ## Gameplay contract (summary)
 
 - Player registers a name, starts as **Trainee** on **day 1**.
-- The week has **5 days** with **3 main events per day** (15 main events minimum).
-- Each event is selected by the backend based on **day/slot**, **conditions**, and **flags**.
+- The week has **5 days** with **3 main events per day** (15 slots; the story JSON holds **30+** main events for validation).
+- Each event is selected by the backend from **day/slot**, **conditions**, **flags**, **`priority`**, and a **per-game seed** (repeatable for the same save).
 - Choices apply **effects** to `energy`, `reputation`, `networking`, `anxiety`, `productivity`, and `learning`.
 - The SQLite database stores **autosave** after every choice (`games` + `decisions`).
 - Completing the week (or triggering an early ending) records **score + ending** for the **global ranking**.
@@ -62,7 +62,9 @@ Notes:
 ## Adding events (expected workflow)
 
 1. Edit the active story JSON (`backend/src/game/events.json` by default).
-2. Keep an **unconditional fallback** event for every `(day, slot)` in the main story.
-3. Restart the backend to reload content.
+2. Keep an **unconditional fallback** event for every `(day, slot)` in the main story (`priority: 0`, no meaningful `conditions`).
+3. Optional: add more events at **`priority: 0`** for the same slot so each new game randomly sees different variants (same save always resolves the same way for that slot).
+4. Optional: use **`priority > 0`** with `conditions` for optional beats (flags, attribute gates) that override the default pool when unlocked.
+5. Restart the backend to reload content.
 
 If you need a **new generic mechanic** (new condition/effect type), extend the engine once and document it in `docs/game-rules.md`.

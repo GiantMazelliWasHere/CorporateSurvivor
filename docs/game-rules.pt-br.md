@@ -35,7 +35,7 @@ Valores iniciais recomendados:
 - O jogador começa como Trainee na segunda-feira.
 - O jogo tem 5 dias.
 - Cada dia tem exatamente 3 slots de eventos principais.
-- A história base deve ter pelo menos 15 eventos principais.
+- O JSON de eventos deve definir **pelo menos 30** eventos `type: "main"` (checagem do loader); a semana ainda tem **15 slots obrigatórios** (5 dias × 3 slots).
 - Podem existir eventos secretos ou opcionais, mas eles não podem quebrar o fluxo obrigatório de 5 x 3 eventos principais.
 - O jogo termina após o terceiro evento de sexta-feira, salvo se um final antecipado for disparado.
 
@@ -91,9 +91,33 @@ As condições decidem se um evento ou uma opção está disponível. Os tipos d
 - `maxAttributes`: valores máximos de atributos.
 - `requiredFlags`: flags que devem existir.
 - `blockedFlags`: flags que não devem existir.
-- `previousChoices`: requisitos opcionais baseados em histórico.
+- `previousChoices`: requisitos opcionais baseados em histórico (ainda não implementado na engine; hoje use flags definidas pelas escolhas).
 
-Se vários eventos coincidirem com o mesmo dia e slot, a engine deve escolher o evento desbloqueado de maior prioridade. A história principal deve sempre ter um evento de fallback para cada slot obrigatório.
+### Seleção de evento principal (prioridade e seed)
+
+Cada partida guarda um **`seed` por execução** no SQLite. Ao resolver o evento principal para `(storyId, day, slot)`:
+
+1. Reúna todos os eventos `type: "main"` dessa chave cujas **condições** passam para atributos e flags atuais.
+2. Pegue a **maior `priority`** entre esses candidatos (número maior ganha).
+3. Se houver mais de um candidato com essa prioridade, escolha um de forma **determinística** com PRNG sementeado por `seed`, `day` e `slot` (igual após recarregar a mesma partida).
+4. Os candidatos são ordenados por `id` antes do índice, mantendo estabilidade.
+
+**Convenção de autoria**
+
+- **`priority: 0`** — variantes padrão do slot (vários eventos incondicionais em `0` são misturados aleatoriamente por partida).
+- **`priority` maior que `0`** — variantes mais fortes (opcionais por flags ou atributos). Use valores maiores quando o momento precisar vencer todos os outros daquele slot (por exemplo `10` para um desdobramento forçado).
+
+A história principal ainda precisa de **pelo menos um fallback incondicional** por `(day, slot)` (sem condições relevantes), para nunca travar o fluxo.
+
+### Flags da história (catálogo)
+
+Flags são definidas ou removidas nas escolhas (`setFlags` / `clearFlags`). No conteúdo padrão:
+
+- `shortcut-shared-account` — atalho arriscado de conta compartilhada.
+- `after-hours-hero` — aceitou trabalho fora do horário quando cobrado tarde.
+- `always-available-risk` — padrão de estar “sempre disponível” para extras.
+- `shadow-scope-change` — seguiu mudança de escopo só verbal.
+- `spoke-up-incident` — falou claro em incidente sobre o que alterou.
 
 ## Efeitos
 

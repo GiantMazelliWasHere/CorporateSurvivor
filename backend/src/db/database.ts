@@ -41,6 +41,7 @@ export function migrate(db: Database.Database): void {
       role TEXT NOT NULL,
       attributes_json TEXT NOT NULL,
       flags_json TEXT NOT NULL,
+      seed TEXT NOT NULL DEFAULT '',
       current_event_id TEXT,
       ending TEXT,
       score INTEGER,
@@ -64,4 +65,9 @@ export function migrate(db: Database.Database): void {
 
     CREATE INDEX IF NOT EXISTS idx_decisions_game ON decisions(game_id);
   `);
+
+  const gameColumns = db.prepare(`PRAGMA table_info(games)`).all() as Array<{ name: string }>;
+  if (!gameColumns.some((c) => c.name === "seed")) {
+    db.exec(`ALTER TABLE games ADD COLUMN seed TEXT NOT NULL DEFAULT ''`);
+  }
 }

@@ -26,8 +26,19 @@ export function loadEventsFromDisk(): GameEvent[] {
   const rawText = fs.readFileSync(filePath, "utf8");
   const rawJson = JSON.parse(rawText) as unknown;
   const events = parseEventsPayload(rawJson);
+  validateUniqueEventIds(events);
   validateMainStoryCoverage(events);
   return events;
+}
+
+function validateUniqueEventIds(events: GameEvent[]): void {
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (seen.has(event.id)) {
+      throw new Error(`Duplicate event id: ${event.id}`);
+    }
+    seen.add(event.id);
+  }
 }
 
 export function validateMainStoryCoverage(events: GameEvent[]): void {
@@ -51,7 +62,7 @@ export function validateMainStoryCoverage(events: GameEvent[]): void {
     }
   }
 
-  if (mains.length < 15) {
-    throw new Error(`Expected at least 15 main events, found ${mains.length}`);
+  if (mains.length < 30) {
+    throw new Error(`Expected at least 30 main events, found ${mains.length}`);
   }
 }
