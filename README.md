@@ -4,7 +4,7 @@ Corporate Survivor is a small full-stack RPG about surviving the first week as a
 
 ## Quick start
 
-Prerequisites: Node.js 20+
+Prerequisites: Node.js 20, 22, 24, or 26 (LTS / current)—aligned with `better-sqlite3` releases that publish official prebuilt binaries. After switching Node versions, re-run `npm install` so the matching native binding is downloaded.
 
 ```bash
 npm install
